@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secret Santa — Pick Your Pot</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<style>
+  :root { --red:#b5122b; --red2:#e52b45; --gold:#f7c96b; --ink:#3b1018; }
+  * { box-sizing:border-box }
+  html,body { width:100%; height:100%; margin:0; overflow:hidden }
+  body {
+    min-height:100svh; height:100svh; color:var(--ink); font-family:Georgia,"Times New Roman",serif;
+    background:radial-gradient(circle at 50% 0%,#fff 0,#fff5f0 42%,#f3dadd 100%);
+    display:flex; flex-direction:column; position:relative;
+  }
+
+  /* Full-height layered Christmas trees inspired by the supplied SCSS tree design. */
+  .grand-tree {
+    position:fixed; top:50%; z-index:0; width:clamp(145px,17vw,245px);
+    height:min(94svh,900px); transform:translateY(-50%); pointer-events:none;
+    display:flex; align-items:center; justify-content:center; opacity:.98;
+    filter:drop-shadow(0 12px 18px #020b0870);
+  }
+  .grand-tree-left { left:clamp(0px,1.1vw,18px); }
+  .grand-tree-right { right:clamp(0px,1.1vw,18px); }
+  .tree-halo {
+    position:absolute; width:145%; aspect-ratio:1; border-radius:50%;
+    background:radial-gradient(circle,rgba(39,145,76,.23) 0,rgba(12,83,45,.13) 42%,transparent 70%);
+    filter:blur(9px);
+  }
+  .tree-crown {
+    position:relative; width:100%; height:91%; max-height:820px;
+    display:flex; align-items:center; justify-content:flex-start; flex-direction:column;
+    perspective:700px;
+  }
+  .tree-star {
+    position:relative; z-index:8; height:9%; display:flex; align-items:center; justify-content:center;
+    color:#ffe27a; font:clamp(30px,4.2vw,58px)/1 Arial,sans-serif;
+    text-shadow:0 0 5px #fff5b0,0 0 15px #ffd34e,0 0 32px #ffb900;
+    animation:grandStarPulse 1.5s ease-in-out infinite alternate;
+  }
+  .tree-tier {
+    position:absolute; left:50%; transform:translateX(-50%);
+    background:linear-gradient(105deg,#064a29 0%,#0a7a3d 28%,#13954a 49%,#075a30 75%,#034324 100%);
+    border:1px solid #45b86b66;
+    clip-path:polygon(50% 0,57% 13%,67% 23%,76% 36%,88% 49%,100% 64%,93% 68%,99% 73%,91% 78%,97% 83%,88% 89%,94% 94%,100% 100%,0 100%,6% 94%,12% 89%,3% 83%,9% 78%,1% 73%,7% 68%,0 64%,12% 49%,24% 36%,33% 23%,43% 13%);
+    border-radius:5px 5px 18px 18px;
+    filter:drop-shadow(0 4px 3px #001d10a8);
+  }
+  .tier-1 { top:9%; width:33%; height:23%; z-index:2; }
+  .tier-2 { top:20%; width:49%; height:25%; z-index:3; background:linear-gradient(100deg,#064426,#0c8740 42%,#07552d 100%); }
+  .tier-3 { top:31%; width:65%; height:26%; z-index:4; background:linear-gradient(100deg,#064326,#0d8b42 42%,#064a28 100%); }
+  .tier-4 { top:42%; width:80%; height:27%; z-index:5; background:linear-gradient(100deg,#063f25,#0c813d 43%,#064326 100%); }
+  .tier-5 { top:53%; width:93%; height:27%; z-index:6; background:linear-gradient(100deg,#053b22,#0b7738 43%,#043c22 100%); }
+  .tier-6 { top:64%; width:100%; height:27%; z-index:7; background:linear-gradient(100deg,#03351e,#096b33 43%,#03371f 100%); }
+  .tree-trunk {
+    position:absolute; z-index:1; top:85%; left:43%; width:14%; height:12%;
+    background:linear-gradient(90deg,#633719,#a86a37 45%,#593016);
+    box-shadow:inset 4px 0 5px #e0a56a55;
+  }
+  .tree-decorations { position:absolute; z-index:9; inset:13% 5% 13%; }
+  .ornament,.bulb { position:absolute; display:block; border-radius:50%; }
+  .ornament { width:clamp(7px,.72vw,11px); aspect-ratio:1; box-shadow:inset -2px -2px 3px #0008,inset 2px 2px 3px #ffffffa8,0 0 7px #ffffff55; }
+  .o1,.o5,.o9,.o13,.o17 { background:#e92743; }
+  .o2,.o6,.o10,.o14,.o18 { background:#ffd34e; }
+  .o3,.o7,.o11,.o15,.o19 { background:#62d5ff; }
+  .o4,.o8,.o12,.o16,.o20 { background:#f5f1e5; }
+  .o1{left:48%;top:8%}.o2{left:35%;top:23%}.o3{left:63%;top:28%}.o4{left:47%;top:37%}
+  .o5{left:24%;top:43%}.o6{left:73%;top:48%}.o7{left:42%;top:53%}.o8{left:57%;top:59%}
+  .o9{left:13%;top:64%}.o10{left:31%;top:72%}.o11{left:68%;top:70%}.o12{left:84%;top:63%}
+  .o13{left:47%;top:80%}.o14{left:20%;top:83%}.o15{left:78%;top:85%}.o16{left:58%;top:91%}
+  .o17{left:37%;top:15%}.o18{left:83%;top:39%}.o19{left:9%;top:75%}.o20{left:91%;top:78%}
+  .bulb { width:clamp(4px,.42vw,7px); aspect-ratio:1; background:#fff7c4; box-shadow:0 0 5px 2px #fff7c4,0 0 12px 3px #ffcf49; animation:grandLights 1.25s ease-in-out infinite alternate; }
+  .l1{left:50%;top:3%}.l2{left:39%;top:14%;animation-delay:.15s}.l3{left:61%;top:19%;animation-delay:.3s}
+  .l4{left:29%;top:30%;animation-delay:.45s}.l5{left:72%;top:34%;animation-delay:.6s}
+  .l6{left:47%;top:26%;animation-delay:.75s}.l7{left:16%;top:47%;animation-delay:.9s}
+  .l8{left:84%;top:48%;animation-delay:1.05s}.l9{left:37%;top:44%;animation-delay:.2s}
+  .l10{left:65%;top:52%;animation-delay:.35s}.l11{left:25%;top:59%;animation-delay:.5s}
+  .l12{left:76%;top:63%;animation-delay:.65s}.l13{left:49%;top:62%;animation-delay:.8s}
+  .l14{left:11%;top:75%;animation-delay:.95s}.l15{left:88%;top:78%;animation-delay:1.1s}
+  .l16{left:35%;top:77%;animation-delay:.25s}.l17{left:62%;top:82%;animation-delay:.4s}
+  .l18{left:48%;top:91%;animation-delay:.55s}.l19{left:20%;top:91%;animation-delay:.7s}
+  .l20{left:80%;top:92%;animation-delay:.85s}.l21{left:56%;top:12%;animation-delay:1s}
+  .l22{left:42%;top:33%;animation-delay:.1s}.l23{left:59%;top:70%;animation-delay:.3s}
+  .l24{left:30%;top:86%;animation-delay:.5s}.l25{left:71%;top:17%;animation-delay:.7s}
+  .tree-presents { position:absolute; z-index:10; bottom:1%; left:50%; width:100%; height:9%; transform:translateX(-50%); }
+  .tree-gift { position:absolute; bottom:0; width:22%; height:45%; border:1px solid #ffe8a0; border-radius:2px; background:linear-gradient(90deg,#c71c36,#ef5364 50%,#a70f29); box-shadow:3px 4px 5px #001a0e88; }
+  .tree-gift:before { content:""; position:absolute; left:42%; top:0; width:16%; height:100%; background:#f8d16a; }
+  .tree-gift:after { content:""; position:absolute; left:25%; top:-20%; width:50%; height:25%; border:2px solid #f8d16a; border-radius:50% 50% 0 0; }
+  .g1{left:8%;height:52%;width:25%}.g2{left:36%;height:68%;width:27%;background:linear-gradient(90deg,#146b42,#29a66a 50%,#0b5735)}
+  .g3{left:66%;height:48%;width:25%;background:linear-gradient(90deg,#a66a16,#f3c14d 50%,#9a5d0c)}.g4{left:45%;height:42%;width:20%;bottom:58%}
+  @keyframes grandLights { from{opacity:.35;filter:brightness(.8)}to{opacity:1;filter:brightness(1.8)} }
+  @keyframes grandStarPulse { from{transform:scale(.9);filter:drop-shadow(0 0 3px #ffe58a)}to{transform:scale(1.12);filter:drop-shadow(0 0 14px #ffd34e)} }
+  @media(max-width:1100px) {
+    .grand-tree { width:clamp(105px,13vw,150px); opacity:.65 }
+    .grand-tree-left { left:-8px }.grand-tree-right { right:-8px }
+  }
+  @media(max-width:760px) {
+    .grand-tree { width:clamp(65px,16vw,105px); height:76svh; opacity:.38 }
+    .grand-tree-left { left:-22px }.grand-tree-right { right:-22px }
+    .tree-presents { display:none }
+  }
+  @media(max-width:420px) {
+    .grand-tree { width:54px; height:68svh; opacity:.25 }
+    .grand-tree-left { left:-24px }.grand-tree-right { right:-24px }
+  }
+  .snow { position:fixed; inset:0; pointer-events:none; z-index:10; overflow:hidden }
+  .flake { position:absolute; top:-12px; color:#fff; text-shadow:0 1px 4px #c77; animation:fall linear infinite; opacity:.9 }
+  @keyframes fall { to { transform:translate3d(var(--drift),110vh,0) rotate(360deg) } }
+  header { text-align:center; padding:clamp(10px,2.4vh,24px) 14px 4px; position:relative; z-index:1; flex:0 0 auto }
+  .eyebrow { color:var(--red); letter-spacing:3px; text-transform:uppercase; font:700 10px Arial,sans-serif }
+  h1 { margin:5px 0 3px; color:var(--red); font-size:clamp(28px,5.2vh,52px); line-height:1.08; text-shadow:0 3px 0 #f4c5c9 }
+  .subtitle { margin:0 auto; max-width:560px; color:#74434a; font:clamp(11px,1.7vh,14px)/1.35 Arial,sans-serif }
+  .wrap { width:min(1000px,94%); margin:auto; position:relative; z-index:1; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; padding:8px 0 }
+  .notice { background:#fff; border:1px solid #f0c8cc; border-radius:12px; padding:clamp(11px,1.7vh,15px) 16px; text-align:center; font:700 clamp(13px,1.9vh,16px)/1.45 Arial,sans-serif; color:#75414a; box-shadow:0 8px 25px #8d1b2a12 }
+  .pots { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(7px,1.5vw,14px); margin:clamp(12px,2.6vh,25px) 0 clamp(12px,2.5vh,22px) }
+  .pot {
+    position:relative; isolation:isolate; overflow:hidden;
+    border:2px solid #f0c2c7; border-radius:18px; padding:clamp(8px,1.7vh,15px) 5px; min-height:clamp(145px,24vh,205px);
+    background:linear-gradient(160deg,#fff 0%,#fff2f0 100%); cursor:pointer; color:var(--ink);
+    box-shadow:0 6px 0 #e9c3c5,0 12px 20px #7a122015; transition:transform .22s,box-shadow .22s,border-color .22s;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(4px,1vh,8px);
+  }
+  .pot:hover { transform:translateY(-5px); border-color:var(--red2); box-shadow:0 8px 0 #e9c3c5,0 17px 26px #7a122026 }
+  .pot:focus-visible { outline:3px solid #e5a000; outline-offset:3px }
+  .pot:disabled { cursor:default }
+  .pot-art { display:grid; place-items:center; width:100%; flex:1; min-height:75px; position:relative; z-index:1 }
+  .gift-svg { width:clamp(76px,10vh,112px); height:clamp(72px,10vh,105px); overflow:visible; filter:drop-shadow(0 5px 5px #7a12201c) }
+  .gift-lid { transform-box:fill-box; transform-origin:50% 100%; transition:transform .65s cubic-bezier(.2,.8,.2,1) }
+  .gift-sparkles { opacity:.85; animation:twinkle 1.8s ease-in-out infinite alternate }
+  .gift-flash { opacity:0; transform-origin:center; pointer-events:none }
+  .pot.opening { animation:giftPower .75s ease-in-out both; border-color:#f4bd37; box-shadow:0 0 0 4px #ffd34e55,0 0 35px 12px #ffd34e99,0 7px 0 #d49b28 }
+  .pot.opening .gift-lid, .pot.revealed .gift-lid { transform:translate(7px,-28px) rotate(18deg) }
+  .pot.opening .gift-flash { animation:flashBurst .85s ease-out both }
+  .pot.opening .gift-sparkles { animation:sparklePop .85s ease-out both }
+  .pot.revealed { border-color:#e5a000; background:linear-gradient(160deg,#fff9df,#ffe9ad); box-shadow:0 0 25px #f6c84b99,0 5px 0 #dca62e }
+  .pot .amount { display:block; opacity:0; transform:translateY(12px) scale(.65); height:0; overflow:hidden; font:900 clamp(22px,4vh,32px) Arial,sans-serif; color:#a80d2b; text-shadow:0 2px #fff; transition:opacity .35s,transform .45s,height .35s }
+  .pot.revealed .amount { opacity:1; transform:translateY(0) scale(1); height:auto; overflow:visible; animation:rupeePop .55s cubic-bezier(.18,1.5,.4,1) both }
+  .pot-label { font:700 clamp(9px,1.4vh,11px) Arial,sans-serif; letter-spacing:1px; color:#a34a54; text-transform:uppercase; position:relative; z-index:1 }
+  .pot-hint { font:clamp(9px,1.35vh,11px) Arial,sans-serif; color:#96666b; position:relative; z-index:1 }
+  .pot-glow { position:absolute; inset:-40%; z-index:-1; opacity:0; background:radial-gradient(circle,#fff7b8 0,transparent 58%); pointer-events:none }
+  .pot.opening .pot-glow { opacity:1; animation:glowPulse .8s ease-out both }
+  @keyframes giftPower { 0%,100%{transform:translateY(0) scale(1)} 20%{transform:translateY(-8px) scale(1.04) rotate(-2deg)} 45%{transform:translateY(1px) scale(.98) rotate(2deg)} 70%{transform:translateY(-4px) scale(1.03)} }
+  @keyframes flashBurst { 0%{opacity:0;transform:scale(.15)} 25%{opacity:1;transform:scale(1.15)} 100%{opacity:0;transform:scale(1.8)} }
+  @keyframes sparklePop { 0%{opacity:.8;transform:scale(.5)} 35%{opacity:1;transform:scale(1.5)} 100%{opacity:0;transform:scale(2)} }
+  @keyframes rupeePop { 0%{opacity:0;transform:translateY(15px) scale(.3)} 65%{opacity:1;transform:translateY(-4px) scale(1.2)} 100%{opacity:1;transform:translateY(0) scale(1)} }
+  @keyframes glowPulse { 0%{opacity:0;transform:scale(.3)} 40%{opacity:1;transform:scale(1.1)} 100%{opacity:0;transform:scale(1.5)} }
+  @keyframes twinkle { from{opacity:.45}to{opacity:1} }
+  .holiday-banner { color:#a20e2b; font:700 clamp(17px,3vh,24px) Georgia,serif; letter-spacing:1px; margin:2px 0 7px }
+  .holiday-banner .fa { color:#d6a126; margin:0 5px }
+  .snow .fa { color:#fff; text-shadow:0 1px 5px #d48b99; }
+  .pot-label { font:700 clamp(9px,1.4vh,11px) Arial,sans-serif; letter-spacing:1px; color:#a34a54; text-transform:uppercase }
+  .amount { font-size:clamp(19px,3.4vh,27px); font-weight:bold; color:var(--red) }
+  .pot-hint { font:clamp(9px,1.35vh,11px) Arial,sans-serif; color:#96666b }
+  .actions { display:flex; justify-content:center; gap:10px; flex-wrap:wrap }
+  button.action { border:0; border-radius:999px; padding:clamp(10px,1.8vh,14px) 24px; background:linear-gradient(135deg,var(--red),#e52b45); color:white; font:700 13px Arial,sans-serif; letter-spacing:.4px; cursor:pointer; box-shadow:0 4px 0 #7f0b20,0 9px 18px #8d1b2a25; transition:.15s transform }
+  button.action:hover { transform:translateY(-2px) }
+  button.action:disabled { opacity:.45; cursor:not-allowed; transform:none }
+  button.secondary { background:#fff; color:var(--red); border:1px solid #e7aab2; box-shadow:0 4px 0 #e8c4c7 }
+  footer { flex:0 0 auto; text-align:center; padding:4px 12px max(8px,env(safe-area-inset-bottom)); color:#9b6970; font:10px Arial,sans-serif; position:relative; z-index:1 }
+  /* Result popup */
+  .modal { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:14px; background:#310811b8; backdrop-filter:blur(5px) }
+  .modal.show { display:flex; animation:fadeIn .2s ease-out }
+  @keyframes fadeIn { from{opacity:0}to{opacity:1} }
+  .modal-card { width:min(510px,100%); max-height:calc(100svh - 28px); overflow:auto; background:linear-gradient(155deg,#fff,#fff0f0); border:2px solid #f1c2c6; border-radius:22px; padding:clamp(16px,3vh,25px); text-align:center; box-shadow:0 22px 70px #17030880; position:relative }
+  .modal-card h2 { color:var(--red); font-size:clamp(22px,4vh,30px); margin:6px 0 }
+  .win { font:700 clamp(32px,6vh,42px) Arial,sans-serif; color:#b5122b; margin:5px 0 10px }
+  .meme-text { color:#9e1028; font-size:clamp(20px,3.4vh,25px); font-weight:bold; margin:7px 0 4px }
+  .meme-sub { font:12px/1.4 Arial,sans-serif; color:#89545b; margin:4px 0 10px }
+  .gif-frame { width:min(100%,390px); height:clamp(155px,30vh,245px); margin:10px auto 8px; border-radius:14px; overflow:hidden; background:#f8dfe2; border:1px solid #e9b9bf; display:flex; align-items:center; justify-content:center }
+  .gif-frame iframe { width:100%; height:100%; border:0 }
+  .gif-frame img { width:100%; height:100%; object-fit:contain }
+  .gif-link { display:inline-block; margin:5px 0 12px; color:var(--red); font:700 12px Arial,sans-serif; text-decoration:underline }
+  .close-modal { position:absolute; top:9px; right:11px; width:32px; height:32px; border:0; border-radius:50%; background:#f9dfe2; color:#9e1028; font-size:21px; cursor:pointer }
+  @media(max-width:620px) {
+    header { padding-top:10px }
+    h1 { font-size:clamp(27px,5.5vw,38px) }
+    .subtitle { max-width:360px }
+    .wrap { width:94%; padding:5px 0 }
+    .notice { font-size:clamp(12px,3.1vw,15px); padding:10px 12px }
+    .pots { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin:13px 0 16px }
+    .pot { min-height:clamp(130px,20vh,170px); padding:8px 2px; border-radius:12px; gap:5px }
+    .pot-art { min-height:66px }
+    .gift-svg { width:clamp(58px,13vw,82px); height:clamp(56px,12vw,78px) }
+    .pot-label { font-size:clamp(7px,1.6vw,9px); letter-spacing:.3px }
+    .pot .amount { font-size:clamp(15px,3.5vw,21px) }
+    .pot-hint { font-size:clamp(7px,1.5vw,9px) }
+    button.action { padding:11px 17px; font-size:12px }
+  }
+  @media(max-height:620px) {
+    header { padding-top:5px }
+    h1 { font-size:29px; margin:2px 0 }
+    .subtitle { font-size:11px }
+    .pots { margin:8px 0 10px }
+    .pot { min-height:90px }
+    .pot-icon { font-size:27px }
+    footer { padding-bottom:4px }
+    .notice { padding:6px 10px }
+  }
+  @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important } }
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+
+<div class="grand-tree grand-tree-left" aria-hidden="true">
+  <div class="tree-halo"></div>
+  <div class="tree-crown">
+    <div class="tree-star">★</div>
+    <div class="tree-tier tier-1"></div>
+    <div class="tree-tier tier-2"></div>
+    <div class="tree-tier tier-3"></div>
+    <div class="tree-tier tier-4"></div>
+    <div class="tree-tier tier-5"></div>
+    <div class="tree-tier tier-6"></div>
+    <div class="tree-trunk"></div>
+    <div class="tree-decorations"><i class="ornament o1"></i><i class="ornament o2"></i><i class="ornament o3"></i><i class="ornament o4"></i><i class="ornament o5"></i><i class="ornament o6"></i><i class="ornament o7"></i><i class="ornament o8"></i><i class="ornament o9"></i><i class="ornament o10"></i><i class="ornament o11"></i><i class="ornament o12"></i><i class="ornament o13"></i><i class="ornament o14"></i><i class="ornament o15"></i><i class="ornament o16"></i><i class="ornament o17"></i><i class="ornament o18"></i><i class="ornament o19"></i><i class="ornament o20"></i><i class="bulb l1"></i><i class="bulb l2"></i><i class="bulb l3"></i><i class="bulb l4"></i><i class="bulb l5"></i><i class="bulb l6"></i><i class="bulb l7"></i><i class="bulb l8"></i><i class="bulb l9"></i><i class="bulb l10"></i><i class="bulb l11"></i><i class="bulb l12"></i><i class="bulb l13"></i><i class="bulb l14"></i><i class="bulb l15"></i><i class="bulb l16"></i><i class="bulb l17"></i><i class="bulb l18"></i><i class="bulb l19"></i><i class="bulb l20"></i><i class="bulb l21"></i><i class="bulb l22"></i><i class="bulb l23"></i><i class="bulb l24"></i><i class="bulb l25"></i></div>
+    <div class="tree-presents"><i class="tree-gift g1"></i><i class="tree-gift g2"></i><i class="tree-gift g3"></i><i class="tree-gift g4"></i></div>
+  </div>
+</div>
+<div class="grand-tree grand-tree-right" aria-hidden="true">
+  <div class="tree-halo"></div>
+  <div class="tree-crown">
+    <div class="tree-star">★</div>
+    <div class="tree-tier tier-1"></div>
+    <div class="tree-tier tier-2"></div>
+    <div class="tree-tier tier-3"></div>
+    <div class="tree-tier tier-4"></div>
+    <div class="tree-tier tier-5"></div>
+    <div class="tree-tier tier-6"></div>
+    <div class="tree-trunk"></div>
+    <div class="tree-decorations"><i class="ornament o1"></i><i class="ornament o2"></i><i class="ornament o3"></i><i class="ornament o4"></i><i class="ornament o5"></i><i class="ornament o6"></i><i class="ornament o7"></i><i class="ornament o8"></i><i class="ornament o9"></i><i class="ornament o10"></i><i class="ornament o11"></i><i class="ornament o12"></i><i class="ornament o13"></i><i class="ornament o14"></i><i class="ornament o15"></i><i class="ornament o16"></i><i class="ornament o17"></i><i class="ornament o18"></i><i class="ornament o19"></i><i class="ornament o20"></i><i class="bulb l1"></i><i class="bulb l2"></i><i class="bulb l3"></i><i class="bulb l4"></i><i class="bulb l5"></i><i class="bulb l6"></i><i class="bulb l7"></i><i class="bulb l8"></i><i class="bulb l9"></i><i class="bulb l10"></i><i class="bulb l11"></i><i class="bulb l12"></i><i class="bulb l13"></i><i class="bulb l14"></i><i class="bulb l15"></i><i class="bulb l16"></i><i class="bulb l17"></i><i class="bulb l18"></i><i class="bulb l19"></i><i class="bulb l20"></i><i class="bulb l21"></i><i class="bulb l22"></i><i class="bulb l23"></i><i class="bulb l24"></i><i class="bulb l25"></i></div>
+    <div class="tree-presents"><i class="tree-gift g1"></i><i class="tree-gift g2"></i><i class="tree-gift g3"></i><i class="tree-gift g4"></i></div>
+  </div>
+</div>
+<div id="gifPreloadPool" aria-hidden="true" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:hidden;pointer-events:none"></div>
+<header>
+  <div class="eyebrow">A little festive surprise</div>
+  <h1><i class="fa fa-gift" aria-hidden="true"></i> Secret Santa <i class="fa fa-tree" aria-hidden="true"></i></h1>
+  <p class="subtitle">Five wrapped gifts. Tap one to unwrap it and reveal your surprise!</p>
+</header>
+
+<main class="wrap">
+  <div class="notice"><i class="fa fa-gift" aria-hidden="true"></i> Choose a gift box, tap to unwrap it, and reveal your Christmas surprise!</div>
+  <section class="pots" id="pots" aria-label="Choose a gift box">
+    <button class="pot" data-index="0" aria-label="Open Pot No. 1"><span class="pot-art"><svg class="gift-svg" viewBox="0 0 120 112" role="img" aria-label="Wrapped Christmas gift">
+  <defs>
+    <linearGradient id="boxGrad0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e83d56"/><stop offset="1" stop-color="#a90f2d"/></linearGradient>
+    <linearGradient id="ribbonGrad0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe18a"/><stop offset="1" stop-color="#e9a928"/></linearGradient>
+    <filter id="giftShadow0"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#5b1020" flood-opacity=".22"/></filter>
+  </defs>
+  <g class="gift-sparkles" fill="none" stroke="#f2b936" stroke-width="3" stroke-linecap="round">
+    <path d="M12 26v10 M7 31h10 M105 19v10 M100 24h10 M105 83v8 M101 87h8"/>
+  </g>
+  <g class="gift-box" filter="url(#giftShadow0)">
+    <path class="gift-body" d="M20 43h80v57H20z" fill="url(#boxGrad0)" stroke="#fff" stroke-width="2"/>
+    <path d="M52 43h16v57H52z" fill="url(#ribbonGrad0)"/>
+    <path d="M20 57h80" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+    <g class="gift-lid">
+      <rect x="14" y="32" width="92" height="17" rx="4" fill="#a90f2d" stroke="#fff" stroke-width="2"/>
+      <path d="M52 33h16v16H52z" fill="url(#ribbonGrad0)"/>
+      <path d="M60 33C31 31 31 7 46 9c12 2 14 17 14 24Z" fill="none" stroke="url(#ribbonGrad0)" stroke-width="8"/>
+      <path d="M60 33C88 31 89 7 74 9 62 11 60 26 60 33Z" fill="none" stroke="url(#ribbonGrad0)" stroke-width="8"/>
+      <circle cx="60" cy="33" r="5" fill="#e9a928"/>
+    </g>
+  </g>
+  <g class="gift-flash">
+    <circle cx="60" cy="52" r="35" fill="#fff8c9" opacity=".92"/>
+    <path d="M60 2v16 M60 94v15 M8 55h17 M95 55h17 M23 17l12 12 M85 81l12 12 M97 17 85 29 M35 81 23 93" stroke="#ffd34e" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg></span><span class="pot-label">Pot No. 1</span><span class="amount">₹2</span><span class="pot-hint">Tiny surprise</span><span class="pot-glow" aria-hidden="true"></span></button>
+    <button class="pot" data-index="1" aria-label="Open Pot No. 2"><span class="pot-art"><svg class="gift-svg" viewBox="0 0 120 112" role="img" aria-label="Wrapped Christmas gift">
+  <defs>
+    <linearGradient id="boxGrad1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2eaa72"/><stop offset="1" stop-color="#14734b"/></linearGradient>
+    <linearGradient id="ribbonGrad1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe18a"/><stop offset="1" stop-color="#e9a928"/></linearGradient>
+    <filter id="giftShadow1"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#5b1020" flood-opacity=".22"/></filter>
+  </defs>
+  <g class="gift-sparkles" fill="none" stroke="#f2b936" stroke-width="3" stroke-linecap="round">
+    <path d="M12 26v10 M7 31h10 M105 19v10 M100 24h10 M105 83v8 M101 87h8"/>
+  </g>
+  <g class="gift-box" filter="url(#giftShadow1)">
+    <path class="gift-body" d="M20 43h80v57H20z" fill="url(#boxGrad1)" stroke="#fff" stroke-width="2"/>
+    <path d="M52 43h16v57H52z" fill="url(#ribbonGrad1)"/>
+    <path d="M20 57h80" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+    <g class="gift-lid">
+      <rect x="14" y="32" width="92" height="17" rx="4" fill="#14734b" stroke="#fff" stroke-width="2"/>
+      <path d="M52 33h16v16H52z" fill="url(#ribbonGrad1)"/>
+      <path d="M60 33C31 31 31 7 46 9c12 2 14 17 14 24Z" fill="none" stroke="url(#ribbonGrad1)" stroke-width="8"/>
+      <path d="M60 33C88 31 89 7 74 9 62 11 60 26 60 33Z" fill="none" stroke="url(#ribbonGrad1)" stroke-width="8"/>
+      <circle cx="60" cy="33" r="5" fill="#e9a928"/>
+    </g>
+  </g>
+  <g class="gift-flash">
+    <circle cx="60" cy="52" r="35" fill="#fff8c9" opacity=".92"/>
+    <path d="M60 2v16 M60 94v15 M8 55h17 M95 55h17 M23 17l12 12 M85 81l12 12 M97 17 85 29 M35 81 23 93" stroke="#ffd34e" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg></span><span class="pot-label">Pot No. 2</span><span class="amount">₹5</span><span class="pot-hint">Santa\'s pick</span><span class="pot-glow" aria-hidden="true"></span></button>
+    <button class="pot" data-index="2" aria-label="Open Pot No. 3"><span class="pot-art"><svg class="gift-svg" viewBox="0 0 120 112" role="img" aria-label="Wrapped Christmas gift">
+  <defs>
+    <linearGradient id="boxGrad2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#478bd7"/><stop offset="1" stop-color="#2254a3"/></linearGradient>
+    <linearGradient id="ribbonGrad2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e2a0"/><stop offset="1" stop-color="#d8a52d"/></linearGradient>
+    <filter id="giftShadow2"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#5b1020" flood-opacity=".22"/></filter>
+  </defs>
+  <g class="gift-sparkles" fill="none" stroke="#f2b936" stroke-width="3" stroke-linecap="round">
+    <path d="M12 26v10 M7 31h10 M105 19v10 M100 24h10 M105 83v8 M101 87h8"/>
+  </g>
+  <g class="gift-box" filter="url(#giftShadow2)">
+    <path class="gift-body" d="M20 43h80v57H20z" fill="url(#boxGrad2)" stroke="#fff" stroke-width="2"/>
+    <path d="M52 43h16v57H52z" fill="url(#ribbonGrad2)"/>
+    <path d="M20 57h80" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+    <g class="gift-lid">
+      <rect x="14" y="32" width="92" height="17" rx="4" fill="#2254a3" stroke="#fff" stroke-width="2"/>
+      <path d="M52 33h16v16H52z" fill="url(#ribbonGrad2)"/>
+      <path d="M60 33C31 31 31 7 46 9c12 2 14 17 14 24Z" fill="none" stroke="url(#ribbonGrad2)" stroke-width="8"/>
+      <path d="M60 33C88 31 89 7 74 9 62 11 60 26 60 33Z" fill="none" stroke="url(#ribbonGrad2)" stroke-width="8"/>
+      <circle cx="60" cy="33" r="5" fill="#d8a52d"/>
+    </g>
+  </g>
+  <g class="gift-flash">
+    <circle cx="60" cy="52" r="35" fill="#fff8c9" opacity=".92"/>
+    <path d="M60 2v16 M60 94v15 M8 55h17 M95 55h17 M23 17l12 12 M85 81l12 12 M97 17 85 29 M35 81 23 93" stroke="#ffd34e" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg></span><span class="pot-label">Pot No. 3</span><span class="amount">₹10</span><span class="pot-hint">Jingle bonus</span><span class="pot-glow" aria-hidden="true"></span></button>
+    <button class="pot" data-index="3" aria-label="Open Pot No. 4"><span class="pot-art"><svg class="gift-svg" viewBox="0 0 120 112" role="img" aria-label="Wrapped Christmas gift">
+  <defs>
+    <linearGradient id="boxGrad3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a56ad8"/><stop offset="1" stop-color="#6935a0"/></linearGradient>
+    <linearGradient id="ribbonGrad3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe18a"/><stop offset="1" stop-color="#e9a928"/></linearGradient>
+    <filter id="giftShadow3"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#5b1020" flood-opacity=".22"/></filter>
+  </defs>
+  <g class="gift-sparkles" fill="none" stroke="#f2b936" stroke-width="3" stroke-linecap="round">
+    <path d="M12 26v10 M7 31h10 M105 19v10 M100 24h10 M105 83v8 M101 87h8"/>
+  </g>
+  <g class="gift-box" filter="url(#giftShadow3)">
+    <path class="gift-body" d="M20 43h80v57H20z" fill="url(#boxGrad3)" stroke="#fff" stroke-width="2"/>
+    <path d="M52 43h16v57H52z" fill="url(#ribbonGrad3)"/>
+    <path d="M20 57h80" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+    <g class="gift-lid">
+      <rect x="14" y="32" width="92" height="17" rx="4" fill="#6935a0" stroke="#fff" stroke-width="2"/>
+      <path d="M52 33h16v16H52z" fill="url(#ribbonGrad3)"/>
+      <path d="M60 33C31 31 31 7 46 9c12 2 14 17 14 24Z" fill="none" stroke="url(#ribbonGrad3)" stroke-width="8"/>
+      <path d="M60 33C88 31 89 7 74 9 62 11 60 26 60 33Z" fill="none" stroke="url(#ribbonGrad3)" stroke-width="8"/>
+      <circle cx="60" cy="33" r="5" fill="#e9a928"/>
+    </g>
+  </g>
+  <g class="gift-flash">
+    <circle cx="60" cy="52" r="35" fill="#fff8c9" opacity=".92"/>
+    <path d="M60 2v16 M60 94v15 M8 55h17 M95 55h17 M23 17l12 12 M85 81l12 12 M97 17 85 29 M35 81 23 93" stroke="#ffd34e" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg></span><span class="pot-label">Pot No. 4</span><span class="amount">₹25</span><span class="pot-hint">Festive treat</span><span class="pot-glow" aria-hidden="true"></span></button>
+    <button class="pot" data-index="4" aria-label="Open Pot No. 5"><span class="pot-art"><svg class="gift-svg" viewBox="0 0 120 112" role="img" aria-label="Wrapped Christmas gift">
+  <defs>
+    <linearGradient id="boxGrad4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6a52f"/><stop offset="1" stop-color="#b86a12"/></linearGradient>
+    <linearGradient id="ribbonGrad4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset="1" stop-color="#e0a12a"/></linearGradient>
+    <filter id="giftShadow4"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#5b1020" flood-opacity=".22"/></filter>
+  </defs>
+  <g class="gift-sparkles" fill="none" stroke="#f2b936" stroke-width="3" stroke-linecap="round">
+    <path d="M12 26v10 M7 31h10 M105 19v10 M100 24h10 M105 83v8 M101 87h8"/>
+  </g>
+  <g class="gift-box" filter="url(#giftShadow4)">
+    <path class="gift-body" d="M20 43h80v57H20z" fill="url(#boxGrad4)" stroke="#fff" stroke-width="2"/>
+    <path d="M52 43h16v57H52z" fill="url(#ribbonGrad4)"/>
+    <path d="M20 57h80" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+    <g class="gift-lid">
+      <rect x="14" y="32" width="92" height="17" rx="4" fill="#b86a12" stroke="#fff" stroke-width="2"/>
+      <path d="M52 33h16v16H52z" fill="url(#ribbonGrad4)"/>
+      <path d="M60 33C31 31 31 7 46 9c12 2 14 17 14 24Z" fill="none" stroke="url(#ribbonGrad4)" stroke-width="8"/>
+      <path d="M60 33C88 31 89 7 74 9 62 11 60 26 60 33Z" fill="none" stroke="url(#ribbonGrad4)" stroke-width="8"/>
+      <circle cx="60" cy="33" r="5" fill="#e0a12a"/>
+    </g>
+  </g>
+  <g class="gift-flash">
+    <circle cx="60" cy="52" r="35" fill="#fff8c9" opacity=".92"/>
+    <path d="M60 2v16 M60 94v15 M8 55h17 M95 55h17 M23 17l12 12 M85 81l12 12 M97 17 85 29 M35 81 23 93" stroke="#ffd34e" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg></span><span class="pot-label">Pot No. 5</span><span class="amount">₹50</span><span class="pot-hint">Big surprise</span><span class="pot-glow" aria-hidden="true"></span></button>
+  </section>
+
+  <section class="modal" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="modal-card">
+      <button class="close-modal" id="closeModal" aria-label="Close result"><i class="fa fa-times" aria-hidden="true"></i></button>
+      <div class="holiday-banner"><i class="fa fa-snowflake" aria-hidden="true"></i> Happy Christmas <i class="fa fa-snowflake" aria-hidden="true"></i></div>
+      <div class="eyebrow">Happy Holidays · Santa has a surprise for you!</div>
+      <div class="meme-text" id="memeText">Sahi pakde hain!</div>
+      <p class="meme-sub" id="memeSub">A little desi Christmas humour.</p>
+      <div class="gif-frame" id="gifFrame">
+        <div style="font:13px Arial,sans-serif;color:#89545b;padding:15px"><i class="fa fa-film" aria-hidden="true"></i> Your meme GIF will appear here</div>
+      </div>
+      <div><button class="action" id="playAgainBtn"><i class="fa fa-gift" aria-hidden="true"></i> Play again</button></div>
+    </div>
+  </section>
+</main>
+<footer>Made with <i class="fa fa-heart" style="color:#d7193f" aria-hidden="true"></i>, snowflakes and a little desi mischief by <strong style="font-size:inherit;font-weight:700">Nandan Thakur</strong>.</footer>
+
+<script>
+  // These are the exact meme names and image/GIF URLs supplied by the site owner.
+  const prizes = [2, 5, 10, 25, 50];
+  // Your six original memes are kept unchanged; extra desi memes are added after them.
+  const reactions = [
+    { text:"Ghee khatam!", sub:"Bas bhai, ab aur nahi milega!", gif:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAGDGhwGb_pwzxndzJPS6FOAcMlzisHO_mKkPwQlSTPg&s" },
+    { text:"Khel khatam!", sub:"Pack up! Khel Khatam beta.", gif:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRf5L10MkYci-ATIfUZKPLZFf1rRkNcd6IveDqjv-oV4Q&s" },
+    { text:"Mai gareeb hu!", sub:"Mai Khud Gareeb Hu, thoda reham karo!", gif:"https://media.tenor.com/zh7vqYkWZZYAAAAM/main-garib.gif" },
+    { text:"Mere Yashu Yashu!", sub:"Yashu ji sab theek kar denge!", gif:"https://media.tenor.com/rJsyzV1Vd-gAAAAM/mera-yasu-yasu-heal.gif" },
+    { text:"Money follows my brother!", sub:"We all knows the money game!", gif:"https://media.tenor.com/ioMcMm49UAAAAAAM/money-follows-my-brotha-ravi-kishan.gif" },
+    { text:"Pagal to bana dunga!", sub:"Bhai, game abhi baaki hai Khelete raho!", gif:"https://i.makeagif.com/media/9-30-2026/anI-Bo.gif" },
+
+    // Additional Indian meme reactions
+    { text:"Aayein? Baigan!", sub:"Bhai, Kuch nahi milega!", gif:"https://media1.tenor.com/m/mMOB30y32IwAAAAd/baigan-aayein-meme.gif" },
+    { text:"Sahi pakde hain!", sub:"Bilkul sahi pakda, But milega kuch nahi!", gif:"https://media1.tenor.com/m/sTxWVVDY9sUAAAAd/sahi-pakde.gif" },
+    { text:"Kuch toh gadbad hai Daya!", sub:"Mujhe kuch bhi toh suspicious nahi lag raha!", gif:"https://media1.tenor.com/m/ikSEZbCuWBQAAAAd/kuch-to.gif" },
+    { text:"Nahi bhai, nahi!", sub:"Gift milega wait!", gif:"https://media1.tenor.com/m/BDkTcZerQX4AAAAd/digital-pratik-nahi-bhai-nahi.gif" },
+    { text:"Control Uday, Control!", sub:"Itna excitement achha nahi hai dost!", gif:"https://media1.tenor.com/m/tbnePOd_Gf4AAAAd/control-control-uday.gif" },
+    { text:"Ye dukh kahe khatam nahi hota!", sub:"Tumahri kismat kab badlegi, Madhav?", gif:"https://media1.tenor.com/m/GS0hAaCmQ6YAAAAd/jagyasini-singh-ye-dukh-kahe-khatam-nahi-hota.gif" }
+  ];
+
+  let selectedIndex = null;
+  let finished = false;
+  let revealTimer = null;
+  const potButtons = [...document.querySelectorAll(".pot")];
+  const modal = document.getElementById("resultModal");
+  const gifFrame = document.getElementById("gifFrame");
+  const gifPreloadPool = document.getElementById("gifPreloadPool");
+  const preloadedGifs = [];
+  // No-repeat cycle: every meme is shown once before a new shuffled cycle begins.
+  let reactionDeck = [];
+  function refillReactionDeck() {
+    reactionDeck = reactions.map((_, index) => index);
+    for (let i = reactionDeck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [reactionDeck[i], reactionDeck[j]] = [reactionDeck[j], reactionDeck[i]];
+    }
+  }
+  function getNextReaction() {
+    if (reactionDeck.length === 0) refillReactionDeck();
+    return reactions[reactionDeck.pop()];
+  }
+  refillReactionDeck();
+
+  // Preload every owner-provided image/GIF as soon as the page opens.
+  reactions.forEach((reaction, index) => {
+    const gifImage = new Image();
+    gifImage.src = reaction.gif;
+    gifImage.alt = reaction.text;
+    gifImage.decoding = "async";
+    gifImage.loading = "eager";
+    gifImage.style.width = "100%";
+    gifImage.style.height = "100%";
+    gifImage.style.objectFit = "contain";
+    gifImage.style.display = "block";
+    gifImage.dataset.memeIndex = String(index);
+    gifPreloadPool.appendChild(gifImage);
+    preloadedGifs.push(gifImage);
+  });
+
+  function closeResult() {
+    modal.classList.remove("show");
+    // Closing a result automatically makes every gift available for another round.
+    // The reaction deck is intentionally preserved so memes do not repeat until the cycle ends.
+    if (!revealTimer) {
+      finished = false;
+      selectedIndex = null;
+      potButtons.forEach(p => {
+        p.disabled = false;
+        p.classList.remove("selected", "opening", "revealed");
+      });
+    }
+  }
+
+  function resetGame() {
+    if (revealTimer) clearTimeout(revealTimer);
+    revealTimer = null;
+    selectedIndex = null;
+    finished = false;
+    potButtons.forEach(p => {
+      p.disabled = false;
+      p.classList.remove("selected", "opening", "revealed");
+    });
+    closeResult();
+    preloadedGifs.forEach(gifImage => gifPreloadPool.appendChild(gifImage));
+    gifFrame.innerHTML =
+      '<div style="font:13px Arial,sans-serif;color:#89545b;padding:15px"><i class="fa fa-film" aria-hidden="true"></i> Your meme GIF will appear here</div>';
+  }
+
+  function openGift(button) {
+    if (finished) return;
+    finished = true;
+    selectedIndex = Number(button.dataset.index);
+    potButtons.forEach(p => {
+      p.disabled = true;
+      p.classList.toggle("selected", p === button);
+    });
+
+    const reaction = getNextReaction();
+    button.classList.add("opening");
+
+    // Let the gift flash, pop open, and reveal its rupee amount before the meme popup.
+    revealTimer = setTimeout(() => {
+      button.classList.remove("opening");
+      button.classList.add("revealed");
+      revealTimer = setTimeout(() => {
+        document.getElementById("memeText").textContent = reaction.text;
+        document.getElementById("memeSub").textContent = reaction.sub;
+        const chosenGif = preloadedGifs[reactions.indexOf(reaction)];
+        gifFrame.replaceChildren(chosenGif);
+        modal.classList.add("show");
+        document.getElementById("closeModal").focus();
+        revealTimer = null;
+      }, 950);
+    }, 850);
+  }
+
+  potButtons.forEach(button => button.addEventListener("click", () => openGift(button)));
+  document.getElementById("playAgainBtn").addEventListener("click", resetGame);
+  document.getElementById("closeModal").addEventListener("click", closeResult);
+  modal.addEventListener("click", event => { if (event.target === modal) closeResult(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") closeResult(); });
+
+  // Decorative snowfall.
+  const snow = document.getElementById("snow");
+  for (let i = 0; i < 38; i++) {
+    const flake = document.createElement("span");
+    flake.className = "flake";
+    flake.innerHTML = Math.random() > .5 ? '<i class="fa fa-snowflake" aria-hidden="true"></i>' : '<i class="fa fa-circle" aria-hidden="true"></i>';
+    flake.style.left = Math.random() * 100 + "%";
+    flake.style.fontSize = (7 + Math.random() * 13) + "px";
+    flake.style.animationDuration = (7 + Math.random() * 12) + "s";
+    flake.style.animationDelay = (-Math.random() * 18) + "s";
+    flake.style.setProperty("--drift", (Math.random() * 100 - 50) + "px");
+    snow.appendChild(flake);
+  }
+</script>
+</body>
+</html>
