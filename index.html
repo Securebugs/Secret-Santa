@@ -109,13 +109,44 @@
     .grand-tree-left { left:-8px }.grand-tree-right { right:-8px }
   }
   @media(max-width:760px) {
-    .grand-tree { width:clamp(65px,16vw,105px); height:76svh; opacity:.38 }
-    .grand-tree-left { left:-22px }.grand-tree-right { right:-22px }
+    .grand-tree-left { display:none }
+    .grand-tree-right {
+      display:flex; left:50%; right:auto; top:50%;
+      width:min(78vw,360px); height:78svh; max-height:760px;
+      transform:translate(-50%,-50%); opacity:.27;
+      filter:blur(3px) drop-shadow(0 10px 18px #020b0840);
+    }
     .tree-presents { display:none }
+    .tree-halo { opacity:.75 }
+    .wrap { overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; }
+    .wrap::-webkit-scrollbar { display:none }
+    /* Keep all five gifts in one compact horizontal row on phones. */
+    .pots { grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; margin:12px auto 14px; width:100%; }
+    .pot { min-width:0; min-height:clamp(104px,16svh,132px); padding:7px 1px; border-radius:11px; gap:4px; }
+    .pot-art { min-height:46px; }
+    .gift-svg { width:clamp(34px,10vw,58px); height:clamp(34px,9.5vw,56px); }
+    .pot-label { font-size:clamp(6px,1.8vw,8px); letter-spacing:.1px; white-space:nowrap; }
+    .pot .amount { font-size:clamp(12px,3.3vw,17px); }
+    .pot-hint { font-size:clamp(6px,1.55vw,8px); white-space:nowrap; }
+    .notice { gap:3px; padding:7px 5px 8px; }\n    .notice-main { font-size:clamp(16px,4.5vw,20px); }\n    .notice-kicker { font-size:7px; letter-spacing:1.3px; }\n    .notice-sub { font-size:9px; }
+    .modal { padding:10px; }
+    .modal-card { width:min(100%,460px); max-height:calc(100svh - 20px); padding:18px 14px; border-radius:18px; }
+    .gif-frame { height:clamp(135px,27svh,220px); }
+    .close-modal { top:7px; right:7px; }
+    footer { padding:5px 8px max(7px,env(safe-area-inset-bottom)); }
+    .share-site-btn { min-height:34px; padding:7px 15px; font-size:11px; }
   }
   @media(max-width:420px) {
-    .grand-tree { width:54px; height:68svh; opacity:.25 }
-    .grand-tree-left { left:-24px }.grand-tree-right { right:-24px }
+    header { padding: max(24px,calc(env(safe-area-inset-top) + 14px)) 10px 6px; }
+    h1 { font-size:clamp(26px,8vw,34px); }
+    .subtitle { font-size:11px; }
+    .wrap { width:92%; }
+    .pot { min-width:0; min-height:clamp(100px,15svh,124px); padding-left:1px; padding-right:1px; }
+    .pot-art { min-height:50px; }
+    .gift-svg { width:clamp(32px,10vw,42px); height:clamp(32px,9.5vw,40px); }
+    .modal-card h2 { font-size:23px; }
+    .meme-text { font-size:21px; }
+    .meme-sub { font-size:11px; }
   }
   .snow { position:fixed; inset:0; pointer-events:none; z-index:10; overflow:hidden }
   .flake { position:absolute; top:-12px; color:#fff; text-shadow:0 1px 4px #c77; animation:fall linear infinite; opacity:.9 }
@@ -125,7 +156,33 @@
   h1 { margin:5px 0 3px; color:var(--red); font-size:clamp(28px,5.2vh,52px); line-height:1.08; text-shadow:0 3px 0 #f4c5c9 }
   .subtitle { margin:0 auto; max-width:560px; color:#74434a; font:clamp(11px,1.7vh,14px)/1.35 Arial,sans-serif }
   .wrap { width:min(1000px,94%); margin:auto; position:relative; z-index:1; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; padding:8px 0 }
-  .notice { background:#fff; border:1px solid #f0c8cc; border-radius:12px; padding:clamp(11px,1.7vh,15px) 16px; text-align:center; font:700 clamp(13px,1.9vh,16px)/1.45 Arial,sans-serif; color:#75414a; box-shadow:0 8px 25px #8d1b2a12 }
+  .notice {
+    position:relative; display:flex; flex-direction:column; align-items:center; gap:5px;
+    background:transparent; border:0; border-radius:0;
+    padding:clamp(10px,1.8vh,16px) 12px clamp(12px,2vh,18px);
+    text-align:center; color:#75414a; box-shadow:none;
+  }
+  .notice:after {
+    content:""; display:block; width:clamp(90px,18vw,150px); height:2px; margin-top:3px;
+    border-radius:50%; background:linear-gradient(90deg,transparent,#d5a33a 25%,#f2d58d 50%,#d5a33a 75%,transparent);
+    box-shadow:0 1px 7px #d5a33a55;
+  }
+  .notice-kicker {
+    display:flex; align-items:center; justify-content:center; gap:9px;
+    color:#a77a28; font:700 clamp(8px,1.15vh,10px)/1.2 Arial,sans-serif;
+    letter-spacing:2.4px; text-transform:uppercase;
+  }
+  .notice-kicker .fa { font-size:9px; color:#c99a42; }
+  .notice-main {
+    color:#8f1730; font:700 clamp(20px,3vh,28px)/1.15 Georgia,"Times New Roman",serif;
+    letter-spacing:-.35px; text-shadow:0 2px 0 #fff,0 4px 12px #a20e2b18;
+  }
+  .notice-main em { color:#b58a37; font-style:italic; }
+  .notice-sub {
+    color:#986c70; font:italic clamp(10px,1.4vh,12px)/1.3 Georgia,"Times New Roman",serif;
+    letter-spacing:.25px;
+  }
+  .notice-sub .fa { color:#b58a37; margin-right:4px; font-size:10px; }
   .pots { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(7px,1.5vw,14px); margin:clamp(12px,2.6vh,25px) 0 clamp(12px,2.5vh,22px) }
   .pot {
     position:relative; isolation:isolate; overflow:hidden;
@@ -171,6 +228,8 @@
   button.action:disabled { opacity:.45; cursor:not-allowed; transform:none }
   button.secondary { background:#fff; color:var(--red); border:1px solid #e7aab2; box-shadow:0 4px 0 #e8c4c7 }
   footer { flex:0 0 auto; text-align:center; padding:4px 12px max(8px,env(safe-area-inset-bottom)); color:#9b6970; font:10px Arial,sans-serif; position:relative; z-index:1 }
+  .footer-linkedin { color:inherit; font-weight:700; text-decoration:none; }
+  .footer-linkedin:hover,.footer-linkedin:focus { color:#a20e2b; text-decoration:none; }
   .share-site-btn {
     display:inline-flex; align-items:center; justify-content:center; gap:7px;
     margin-top:5px; padding:6px 14px; border:1px solid #f0c66e; border-radius:999px;
@@ -198,11 +257,11 @@
   .gif-link { display:inline-block; margin:5px 0 12px; color:var(--red); font:700 12px Arial,sans-serif; text-decoration:underline }
   .close-modal { position:absolute; top:9px; right:11px; width:32px; height:32px; border:0; border-radius:50%; background:#f9dfe2; color:#9e1028; font-size:21px; cursor:pointer }
   @media(max-width:620px) {
-    header { padding-top:10px }
+    header { padding: max(24px,calc(env(safe-area-inset-top) + 14px)) 12px 6px; }
     h1 { font-size:clamp(27px,5.5vw,38px) }
     .subtitle { max-width:360px }
     .wrap { width:94%; padding:5px 0 }
-    .notice { font-size:clamp(12px,3.1vw,15px); padding:10px 12px }
+    .notice { gap:4px; padding:8px 6px 10px }\n    .notice-main { font-size:clamp(17px,4.6vw,22px); }\n    .notice-kicker { font-size:8px; letter-spacing:1.7px; }\n    .notice-sub { font-size:10px; }
     .pots { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin:13px 0 16px }
     .pot { min-height:clamp(130px,20vh,170px); padding:8px 2px; border-radius:12px; gap:5px }
     .pot-art { min-height:66px }
@@ -220,7 +279,7 @@
     .pot { min-height:90px }
     .pot-icon { font-size:27px }
     footer { padding-bottom:4px }
-    .notice { padding:6px 10px }
+    .notice { padding:6px 5px 7px }
   }
   @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important } }
 </style>
@@ -266,7 +325,11 @@
 </header>
 
 <main class="wrap">
-  <div class="notice"><i class="fa fa-gift" aria-hidden="true"></i> Choose a gift box, tap to unwrap it, and reveal your Christmas surprise!</div>
+  <div class="notice" aria-label="Pick a present. Unwrap the magic.">
+    <span class="notice-kicker"><i class="fa fa-snowflake" aria-hidden="true"></i> A LITTLE CHRISTMAS MAGIC <i class="fa fa-snowflake" aria-hidden="true"></i></span>
+    <span class="notice-main">Pick a present. <em>Unwrap the magic.</em></span>
+    <span class="notice-sub"><i class="fa fa-hand-pointer-o" aria-hidden="true"></i> Your surprise is just one tap away</span>
+  </div>
   <section class="pots" id="pots" aria-label="Choose a gift box">
     <button class="pot" data-index="0" aria-label="Open Pot No. 1"><span class="pot-art"><svg class="gift-svg" viewBox="0 0 120 112" role="img" aria-label="Wrapped Christmas gift">
   <defs>
@@ -415,7 +478,7 @@
   </section>
 </main>
 <footer>
-  <div>Made with <i class="fa fa-heart" style="color:#d7193f" aria-hidden="true"></i>, snowflakes and a little desi mischief by <strong style="font-size:inherit;font-weight:700">Nandan Thakur</strong>.</div>
+  <div>Made with <i class="fa fa-heart" style="color:#d7193f" aria-hidden="true"></i>, snowflakes and a little desi mischief by <a class="footer-linkedin" href="https://www.linkedin.com/in/iamthakurofficial/" target="_blank" rel="noopener noreferrer">Nandan Thakur</a>.</div>
   <button type="button" class="share-site-btn" id="shareSiteBtn">
     <i class="fa fa-share-alt" aria-hidden="true"></i> Share this surprise
   </button>
