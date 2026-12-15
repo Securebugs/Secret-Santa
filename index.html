@@ -486,8 +486,44 @@
 </footer>
 
 <script>
+  // Quietly suppress the page context menu and common inspection shortcuts.
+  document.addEventListener("contextmenu", event => event.preventDefault());
+  document.addEventListener("keydown", event => {
+    const key = (event.key || "").toLowerCase();
+    const devToolsShortcut =
+      key === "f12" ||
+      (event.ctrlKey && event.shiftKey && ["i", "j", "c"].includes(key)) ||
+      (event.ctrlKey && key === "u");
+    if (devToolsShortcut) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+
   // These are the exact meme names and image/GIF URLs supplied by the site owner.
   const prizes = [2, 5, 10, 25, 50];
+  const prizeHints = {
+    2: "Tiny surprise",
+    5: "Santa's pick",
+    10: "Jingle bonus",
+    25: "Festive treat",
+    50: "Big surprise"
+  };
+
+  // Shuffle prize amounts independently of gift-box positions for every round.
+  function shuffleAndAssignPrizes() {
+    const shuffled = [...prizes];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    potButtons.forEach((pot, index) => {
+      const amount = shuffled[index];
+      pot.querySelector(".amount").textContent = `₹${amount}`;
+      pot.querySelector(".pot-hint").textContent = prizeHints[amount];
+      pot.dataset.prize = String(amount);
+    });
+  }
   // Your six original memes are kept unchanged; extra desi memes are added after them.
   const reactions = [
     { text:"Ghee khatam!", sub:"Bas bhai, ab aur nahi milega!", gif:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAGDGhwGb_pwzxndzJPS6FOAcMlzisHO_mKkPwQlSTPg&s" },
@@ -628,6 +664,7 @@
         p.disabled = false;
         p.classList.remove("selected", "opening", "revealed");
       });
+      shuffleAndAssignPrizes();
     }
   }
 
@@ -705,6 +742,7 @@
     }
   });
 
+  shuffleAndAssignPrizes();
   potButtons.forEach(button => button.addEventListener("click", () => openGift(button)));
   document.getElementById("playAgainBtn").addEventListener("click", resetGame);
   document.getElementById("closeModal").addEventListener("click", closeResult);
