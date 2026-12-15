@@ -3,7 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Secret Santa — Pick Your Pot</title>
+<title>Secret Santa Surprise for You! 🎅🎁</title>
+<meta name="description" content="A little Christmas magic and a surprise just for you! Pick a Secret Santa gift box, unwrap it, and enjoy a fun festive surprise.">
+<meta name="keywords" content="Secret Santa, Christmas surprise, Secret Santa game, festive gift, Christmas fun">
+<meta name="author" content="Nandan Thakur">
+<link rel="canonical" href="https://securebugs.github.io/Secret-Santa/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://securebugs.github.io/Secret-Santa/">
+<meta property="og:title" content="A Secret Santa Surprise for You! 🎅🎁">
+<meta property="og:description" content="Santa has a surprise for you! Open your Secret Santa gift and reveal a little festive fun.">
+<meta property="og:site_name" content="Secret Santa Surprise">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="A Secret Santa Surprise for You! 🎅🎁">
+<meta name="twitter:description" content="Santa has a surprise for you! Pick a gift box and reveal your festive surprise.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 <style>
   :root { --red:#b5122b; --red2:#e52b45; --gold:#f7c96b; --ink:#3b1018; }
@@ -159,6 +171,18 @@
   button.action:disabled { opacity:.45; cursor:not-allowed; transform:none }
   button.secondary { background:#fff; color:var(--red); border:1px solid #e7aab2; box-shadow:0 4px 0 #e8c4c7 }
   footer { flex:0 0 auto; text-align:center; padding:4px 12px max(8px,env(safe-area-inset-bottom)); color:#9b6970; font:10px Arial,sans-serif; position:relative; z-index:1 }
+  .share-site-btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    margin-top:5px; padding:6px 14px; border:1px solid #f0c66e; border-radius:999px;
+    color:#fff; background:linear-gradient(135deg,#a90e29 0%,#df2944 58%,#a90e29 100%);
+    box-shadow:0 2px 0 #79091d,0 4px 10px #8d1b2a25;
+    font:700 10px Arial,sans-serif; letter-spacing:.25px; cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .share-site-btn:hover { transform:translateY(-1px); box-shadow:0 3px 0 #79091d,0 6px 12px #8d1b2a35 }
+  .share-site-btn:focus-visible { outline:2px solid #d6a126; outline-offset:3px }
+  .share-feedback { display:block; min-height:11px; margin-top:2px; color:#8c5a20; font:9px Arial,sans-serif }
+
   /* Result popup */
   .modal { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:14px; background:#310811b8; backdrop-filter:blur(5px) }
   .modal.show { display:flex; animation:fadeIn .2s ease-out }
@@ -390,7 +414,13 @@
     </div>
   </section>
 </main>
-<footer>Made with <i class="fa fa-heart" style="color:#d7193f" aria-hidden="true"></i>, snowflakes and a little desi mischief by <strong style="font-size:inherit;font-weight:700">Nandan Thakur</strong>.</footer>
+<footer>
+  <div>Made with <i class="fa fa-heart" style="color:#d7193f" aria-hidden="true"></i>, snowflakes and a little desi mischief by <strong style="font-size:inherit;font-weight:700">Nandan Thakur</strong>.</div>
+  <button type="button" class="share-site-btn" id="shareSiteBtn">
+    <i class="fa fa-share-alt" aria-hidden="true"></i> Share this surprise
+  </button>
+  <span class="share-feedback" id="shareFeedback" role="status" aria-live="polite"></span>
+</footer>
 
 <script>
   // These are the exact meme names and image/GIF URLs supplied by the site owner.
@@ -436,10 +466,81 @@
   }
   refillReactionDeck();
 
-  // Preload every owner-provided image/GIF as soon as the page opens.
+  // Persistent meme cache: save GIF/image files in IndexedDB when the image host
+  // permits cross-origin fetching. On later visits, load the saved blob first.
+  // If a host blocks CORS, the normal browser HTTP cache remains the fallback.
+  const MEME_CACHE_DB = "secretSantaMemeCache";
+  const MEME_CACHE_STORE = "memes";
+  let memeCacheDbPromise;
+
+  function openMemeCacheDb() {
+    if (!("indexedDB" in window)) return Promise.resolve(null);
+    if (!memeCacheDbPromise) {
+      memeCacheDbPromise = new Promise(resolve => {
+        const request = indexedDB.open(MEME_CACHE_DB, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(MEME_CACHE_STORE)) {
+            db.createObjectStore(MEME_CACHE_STORE);
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => resolve(null);
+        request.onblocked = () => resolve(null);
+      });
+    }
+    return memeCacheDbPromise;
+  }
+
+  async function getCachedMeme(url) {
+    const db = await openMemeCacheDb();
+    if (!db) return null;
+    return new Promise(resolve => {
+      try {
+        const request = db.transaction(MEME_CACHE_STORE, "readonly")
+          .objectStore(MEME_CACHE_STORE).get(url);
+        request.onsuccess = () => resolve(request.result instanceof Blob ? request.result : null);
+        request.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  async function saveMemeToCache(url, blob) {
+    const db = await openMemeCacheDb();
+    if (!db || !(blob instanceof Blob) || !blob.size) return;
+    try {
+      const tx = db.transaction(MEME_CACHE_STORE, "readwrite");
+      tx.objectStore(MEME_CACHE_STORE).put(blob, url);
+    } catch (_) { /* Private browsing/storage limits: keep using browser cache. */ }
+  }
+
+  async function loadMemeImage(image, reaction) {
+    const cachedBlob = await getCachedMeme(reaction.gif);
+    if (cachedBlob) {
+      image.src = URL.createObjectURL(cachedBlob);
+      image.dataset.persistentCache = "hit";
+      return;
+    }
+
+    image.src = reaction.gif;
+    image.addEventListener("load", async () => {
+      if (image.dataset.persistentCache === "saved") return;
+      try {
+        const response = await fetch(reaction.gif, { mode: "cors", cache: "force-cache" });
+        if (response.ok) {
+          const blob = await response.blob();
+          await saveMemeToCache(reaction.gif, blob);
+          image.dataset.persistentCache = "saved";
+        }
+      } catch (_) {
+        // Some image hosts disallow CORS. The browser can still cache the <img> normally.
+      }
+    }, { once: true });
+  }
+
+  // Preload every meme immediately; subsequent visits can reuse IndexedDB copies.
   reactions.forEach((reaction, index) => {
     const gifImage = new Image();
-    gifImage.src = reaction.gif;
     gifImage.alt = reaction.text;
     gifImage.decoding = "async";
     gifImage.loading = "eager";
@@ -450,6 +551,7 @@
     gifImage.dataset.memeIndex = String(index);
     gifPreloadPool.appendChild(gifImage);
     preloadedGifs.push(gifImage);
+    loadMemeImage(gifImage, reaction);
   });
 
   function closeResult() {
@@ -508,6 +610,37 @@
       }, 950);
     }, 850);
   }
+
+  // Share the published website using the device's native share sheet when available.
+  const shareSiteBtn = document.getElementById("shareSiteBtn");
+  const shareFeedback = document.getElementById("shareFeedback");
+  const siteShareData = {
+    title: "A Secret Santa Surprise for You! 🎅🎁",
+    text: "Santa has a surprise for you! Open your Secret Santa gift and enjoy a little festive fun.",
+    url: "https://securebugs.github.io/Secret-Santa/"
+  };
+
+  shareSiteBtn.addEventListener("click", async () => {
+    shareFeedback.textContent = "";
+    if (navigator.share) {
+      try {
+        await navigator.share(siteShareData);
+        shareFeedback.textContent = "Thanks for sharing the Christmas cheer!";
+      } catch (error) {
+        if (error && error.name !== "AbortError") {
+          shareFeedback.textContent = "Sharing was not available. Please copy the website link.";
+        }
+      }
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(siteShareData.url);
+      shareFeedback.textContent = "Website link copied! Share it with your friends.";
+    } catch (_) {
+      shareFeedback.textContent = siteShareData.url;
+    }
+  });
 
   potButtons.forEach(button => button.addEventListener("click", () => openGift(button)));
   document.getElementById("playAgainBtn").addEventListener("click", resetGame);
